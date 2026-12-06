@@ -252,28 +252,45 @@ const ORDER_23 = [
     "hard_reset", "aimdo_headroom_gb",
 ];
 
+// 当前 widget 顺序（删掉 free_hostbuf / min_free_* 之后）
+const ORDER_CURRENT = [
+    "seed", "control_after_generate", "cfg", "transition_step", "lowres_scale",
+    "rho", "w_min", "w_max", "upscaler_model", "highres_tiling", "tiling_mode",
+    "tiling_tiles", "tiling_axis", "highres_tiling_mode", "highres_extra_steps",
+    "highres_sigma_spacing", "highres_token_chunk", "highres_weight_cache_gb",
+    "hard_reset", "aimdo_headroom_gb",
+];
+const SIGMA_VALUES = ["cosine", "linear", "exponential"];
+
 function migrateLegacyValues(node, info) {
     const values = info?.widgets_values;
     if (!Array.isArray(values)) return;
-    // 20 值有两种可能，必须靠内容区分：
-    //   老版 ORDER_20 -> index 16 是 free_hostbuf（布尔）
-    //   当前版       -> index 16 是 highres_token_chunk（>=128 的数字）
-    // 分不清就会把当前工作流的 token_chunk 写成 0。
-    let source = null;
-    if (values.length === ORDER_20.length) {
-        source = typeof values[16] === "boolean" ? ORDER_20 : null;
-    } else if (values.length === ORDER_22.length) {
-        source = ORDER_22;
-    } else if (values.length === ORDER_23.length) {
-        source = ORDER_23;
-    }
-    if (!source) return;
-    const byName = {};
-    source.forEach((name, i) => { byName[name] = values[i]; });
     const widgets = node.widgets || [];
+    const byName = {};
+    const sigmaAt = (i) => SIGMA_VALUES.includes(values[i]);
+
+    // 判别只能靠内容锚点，不能靠长度：
+    //   sigma_spacing 的合法值只有 cosine/linear/exponential。
+    //   - 在 CURRENT / ORDER_23 里它位于 index 15
+    //   - 在 ORDER_20 / ORDER_22 里它位于 index 19
+    // 用户的 22 值工作流 index 15 是 "cosine"，属于 CURRENT 系列，
+    // 只是尾部多了两个残留、index 16/17 被写坏。若按长度误判成 ORDER_22，
+    // 就会把 "cosine" 塞进 FLOAT 的 weight_cache_gb → NaN。
+    let source = null;
+    if (sigmaAt(15)) {
+        source = ORDER_CURRENT;      // 多于 20 的尾部残留直接忽略
+    } else if (sigmaAt(19)) {
+        source = values.length >= ORDER_22.length ? ORDER_22 : ORDER_20;
+    } else {
+        return; // 未知格式，不干预
+    }
+    source.forEach((name, i) => {
+        if (i < values.length) byName[name] = values[i];
+    });
+
     const has = (name) => Object.prototype.hasOwnProperty.call(byName, name);
     for (const w of widgets) {
-        if (has(w.name)) w.value = byName[w.name];
+        if (has(w.name) && byName[w.name] !== undefined) w.value = byName[w.name];
     }
     // 重排成新顺序，防止 configure 再按旧数组位置覆盖一遍
     info.widgets_values = widgets.map((w) => (has(w.name) ? byName[w.name] : w.value));
@@ -392,6 +409,13 @@ function repairMisaligned(node) {
     if (headroom && !Number.isFinite(headroom.value)) headroom.value = 1.5;
     const hardReset = find("hard_reset");
     if (hardReset && typeof hardReset.value !== "boolean") hardReset.value = true;
+    // 第二道防线：迁移若漏判，FLOAT 收到 "cosine" 会变成 NaN，INT 可能落到 0
+    const chunk = find("highres_token_chunk");
+    if (chunk && (!Number.isFinite(chunk.value) || chunk.value < 128
+        || chunk.value > 16384)) chunk.value = 4096;
+    const cache = find("highres_weight_cache_gb");
+    if (cache && (!Number.isFinite(cache.value) || cache.value < 0
+        || cache.value > 64)) cache.value = 4.0;
 }
 
 // 这些参数一变，上次的分块方案就失效；显存交接参数不影响方案，不必清面板
