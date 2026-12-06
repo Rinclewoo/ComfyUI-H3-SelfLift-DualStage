@@ -2,7 +2,7 @@
 
 MiniMax H3 双阶段渐进分辨率采样器，带显存治理。低分辨率跑前 N 步，把干净的端点一致性提升到目标分辨率，重新加噪后在高分辨率跑完剩余步数——用低采的显存预算换高采的细节。
 
-> 基于 [selflift-Avatar](https://github.com/) 的 Artifact-Aware Consistency Lift 思路（arXiv:2609.02036）重构为自包含节点包，不依赖原插件。
+> 基于 selflift-Avatar 的 Artifact-Aware Consistency Lift 思路重构为自包含节点包，不依赖原插件。
 
 ## 节点
 
@@ -70,7 +70,7 @@ MiniMax H3 双阶段渐进分辨率采样器，带显存治理。低分辨率跑
 
 ```bash
 cd ComfyUI/custom_nodes
-git clone <this-repo> ComfyUI-H3-SelfLift-DualStage
+git clone https://github.com/Rinclewoo/ComfyUI-H3-SelfLift-DualStage.git
 ```
 
 重启 ComfyUI，刷新浏览器（Ctrl+F5）。

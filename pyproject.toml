@@ -1,0 +1,10 @@
+[project]
+name = "comfyui-h3-selflift-dualstage"
+description = "Dual-stage progressive-resolution sampler for MiniMax H3 with VRAM governance for 20GB weights on a 12GB card"
+version = "1.0.0"
+license = { file = "LICENSE" }
+dependencies = ["psutil"]
+
+[project.urls]
+Repository = "https://github.com/Rinclewoo/ComfyUI-H3-SelfLift-DualStage"
+Issues = "https://github.com/Rinclewoo/ComfyUI-H3-SelfLift-DualStage/issues"
