@@ -60,11 +60,17 @@ MiniMax H3 双阶段渐进分辨率采样器，带显存治理。低分辨率跑
 
 ### 前端进度面板
 
+<p align="center">
+  <img src="docs/node-ui.png" width="500" alt="H3 SelfLift DualStage node UI with live progress panel">
+</p>
+
 节点上直接显示：
 
 - 一采 / 二采的**总步数**与**分辨率**（进入采样立刻显示，不等第一步跑完）
 - 实时 VRAM 占用与阶段耗时
 - 结束后显示本次峰值并置灰
+
+图中状态：低采 992×576 已完成 1/1，高采 1440×800 进行中，显存 1.4 / 11.9 GiB，阶段耗时 02:59。
 
 ## 安装
 
