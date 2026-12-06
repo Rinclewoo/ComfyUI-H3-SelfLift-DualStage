@@ -559,8 +559,17 @@ app.registerExtension({
                 widget.callback = function () {
                     const value = callback?.apply(this, arguments);
                     // 方案参数变了：清空上次结果并收起面板；只改显存参数则保留结果
-                    if (PLAN_AFFECTING.has(widget.name)) resetProgress(node);
-                    else display(node);
+                    if (PLAN_AFFECTING.has(widget.name)) {
+                        resetProgress(node);
+                        // highres_tiling / highres_tiling_mode 同时控制从属控件的折叠。
+                        // resetProgress 只重画进度条，不刷新可见性 —— 漏掉这行时
+                        // 开关能改值但下面的控件不跟着收起/展开。
+                        refreshVisibility(node);
+                        fitHeight(node);
+                        node.setDirtyCanvas?.(true, true);
+                    } else {
+                        display(node);
+                    }
                     return value;
                 };
             }
@@ -581,7 +590,11 @@ app.registerExtension({
         const configure = nodeType.prototype.configure;
         nodeType.prototype.configure = function (info) {
             migrateLegacyValues(this, info);
-            return configure?.apply(this, arguments);
+            const result = configure?.apply(this, arguments);
+            // configure 才是真正按位置填值的地方；值被覆盖后必须重算折叠状态，
+            // 否则加载「highres_tiling=关闭」的旧工作流时从属控件会全部留在界面上。
+            display(this);
+            return result;
         };
         const configured = nodeType.prototype.onConfigure;
         nodeType.prototype.onConfigure = function () {
